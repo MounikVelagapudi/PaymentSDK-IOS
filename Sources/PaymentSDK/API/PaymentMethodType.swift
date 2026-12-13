@@ -1,4 +1,4 @@
-/// Ways a customer can pay inside checkout. Added in 1.6.0. ≈ Android's `enum class PaymentMethodType`.
+/// Ways a customer can pay inside checkout. Added in 2.0.0. ≈ Android's `enum class PaymentMethodType`.
 ///
 /// Simple-English rule (same as Android): the SERVER decides which methods a payment allows (the merchant's backend
 /// sets it on the payment intent). The app can only HIDE some of them with

@@ -10,7 +10,7 @@ public enum PaymentSDK {
 
     /// The SDK version. Sent to the server with every request, which helps support teams.
     /// **`static let`** ≈ `const val VERSION` in an `object`.
-    public static let version = "1.5.0"
+    public static let version = "2.0.0"
 
     /// `true` once ``initialize(config:)`` has been called.
     /// A computed **`static var`** with only a getter ≈ `val isInitialized: Boolean get() = ...`.

@@ -13,7 +13,7 @@
   "packages": [
     {
       "kind": "local",
-      "path": "PaymentSDK",
+      "path": "..",
     },
   ],
   "files": [
@@ -39,7 +39,7 @@
       ],
       "package-product-members": [
         {
-          "package": "PaymentSDK",
+          "package": "..",
           "product-name": "PaymentSDK",
           "build-phase": { "build-phase": "frameworks" },
         },

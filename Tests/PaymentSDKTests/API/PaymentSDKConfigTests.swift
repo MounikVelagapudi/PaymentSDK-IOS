@@ -30,7 +30,7 @@ struct PaymentSDKConfigTests {
         #expect(PaymentSDK.container?.config.merchantName == "Shop")
     }
 
-    // MARK: 1.6.0 options (mirror Android's tests for appearance, locale, allowedPaymentMethods)
+    // MARK: 2.0.0 options (mirror Android's tests for appearance, locale, allowedPaymentMethods)
 
     @Test func newOptionsDefaultToTheSDKsOwnBehaviour() {
         let config = PaymentSDKConfig(merchantName: "Shop")
@@ -42,7 +42,7 @@ struct PaymentSDKConfigTests {
     }
 
     @Test func the1_5_0WayOfCreatingAConfigStillCompiles() {
-        // Source compatibility: an app written for 1.5.0 builds unchanged with 1.6.0.
+        // Source compatibility: an app written for 1.5.0 builds unchanged with 2.0.0.
         let config = PaymentSDKConfig(merchantName: "Shop", environment: .sandbox, publishableKey: "pk_test_sandbox")
         #expect(config.publishableKey == "pk_test_sandbox")
     }

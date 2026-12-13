@@ -61,7 +61,7 @@ final class CheckoutViewModel {
             loadIntent(clientSecret)
         }
 
-        // TODO(you, 1.6.0 payment methods), same plan as Android's CheckoutViewModel: show only
+        // TODO(you, 2.0.0 payment methods), same plan as Android's CheckoutViewModel: show only
         //  (methods the server allows for this intent) ∩ (PaymentSDKConfig.allowedPaymentMethods).
         //  1. Server (shared with Android, so do it ONCE): add `allowedPaymentMethods` to the payment intent and
         //     return it from /v1/payment_intents/retrieve.
@@ -134,7 +134,7 @@ final class CheckoutViewModel {
             case .success(let receipt):
                 uiState.isProcessing = false
                 uiState.completedPayment = receipt
-            // TODO(you, 1.6.0 processing), same plan as Android's CheckoutViewModel. Today a network error just
+            // TODO(you, 2.0.0 processing), same plan as Android's CheckoutViewModel. Today a network error just
             //  shows "try again". Add this:
             //  - Count retries that failed with `.networkUnavailable` for the SAME idempotency key.
             //  - After a few (e.g. 3), stop and finish checkout with `.processing(.init(orderId: uiState.orderId))`,

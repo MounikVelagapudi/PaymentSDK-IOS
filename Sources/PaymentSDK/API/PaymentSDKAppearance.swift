@@ -1,4 +1,4 @@
-/// How the SDK's checkout screen should look, so it matches the host app. Added in 1.6.0.
+/// How the SDK's checkout screen should look, so it matches the host app. Added in 2.0.0.
 /// ≈ Android's `class PaymentSDKAppearance`.
 ///
 /// Simple-English notes:

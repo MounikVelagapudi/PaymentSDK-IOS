@@ -8,7 +8,7 @@ import SwiftUI
 /// every language in one file). **`Bundle.module`** is this package's own resources (≈ the library's `R` class),
 /// so the SDK never reads the host app's strings. Keys start with `paymentsdk.` like Android's `resourcePrefix`.
 ///
-/// **Why this is a value with a `bundle`, not static functions (1.6.0):** `String(localized:bundle:)` always picks
+/// **Why this is a value with a `bundle`, not static functions (2.0.0):** `String(localized:bundle:)` always picks
 /// the PHONE's language. To honour ``PaymentSDKConfig/locale`` we look up the language's own folder inside the SDK
 /// (`fr.lproj`, `en.lproj`...: the compiled catalog has one per language) and read strings from THAT.
 /// ≈ Android's `createConfigurationContext(config.setLocale(locale))`, which makes `getString` use another language.
@@ -19,7 +19,7 @@ struct CheckoutStrings: Sendable {
     /// The locale amounts are formatted in ("$25.00" vs "25,00 $US").
     let locale: Locale
 
-    /// `locale: nil` = follow the phone, exactly as before 1.6.0.
+    /// `locale: nil` = follow the phone, exactly as before 2.0.0.
     init(locale: Locale?) {
         guard let locale else {
             self.bundle = .module

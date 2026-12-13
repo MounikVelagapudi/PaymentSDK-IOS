@@ -27,16 +27,16 @@ public struct PaymentSDKConfig: Sendable {
     /// For the sandbox use ``PaymentSDKSandbox/publishableKey``.
     public let publishableKey: String?
 
-    /// Added in 1.6.0. Colors and shapes of the checkout screen, so it matches your app.
+    /// Added in 2.0.0. Colors and shapes of the checkout screen, so it matches your app.
     /// Only changes looks, never money. See ``PaymentSDKAppearance``.
     public let appearance: PaymentSDKAppearance
 
-    /// Added in 1.6.0. Language and number format for checkout, e.g. `Locale(identifier: "fr_FR")`.
+    /// Added in 2.0.0. Language and number format for checkout, e.g. `Locale(identifier: "fr_FR")`.
     /// `nil` = use the phone's language (best default: the customer already chose it).
     /// **`Locale`** ≈ `java.util.Locale`.
     public let locale: Locale?
 
-    /// Added in 1.6.0. Payment methods to SHOW. `nil` = show everything the server allows.
+    /// Added in 2.0.0. Payment methods to SHOW. `nil` = show everything the server allows.
     ///
     /// This is a filter only: checkout shows (server's allowed list) ∩ (this set).
     /// It can hide a method, never add one. See ``PaymentMethodType``.
@@ -45,7 +45,7 @@ public struct PaymentSDKConfig: Sendable {
 
     /// **`init`** ≈ a Kotlin constructor. A struct's `init` must be marked `public` to be usable from apps.
     ///
-    /// The new 1.6.0 parameters go at the END, each with a default, so every existing call still compiles:
+    /// The new 2.0.0 parameters go at the END, each with a default, so every existing call still compiles:
     /// `PaymentSDKConfig(merchantName: "Shop")` and `PaymentSDKConfig(merchantName:environment:publishableKey:)`.
     public init(
         merchantName: String,

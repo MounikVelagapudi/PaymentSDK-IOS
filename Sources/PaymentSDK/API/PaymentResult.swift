@@ -9,7 +9,7 @@ public enum PaymentResult: Sendable, Hashable {
     /// The customer was charged.
     case success(Success)
 
-    /// Added in 1.6.0. We DON'T KNOW yet whether the customer was charged. ≈ Android's `PaymentResult.Processing`.
+    /// Added in 2.0.0. We DON'T KNOW yet whether the customer was charged. ≈ Android's `PaymentResult.Processing`.
     ///
     /// When it happens: the connection dropped after the card was sent, or the bank is still deciding.
     /// What the app must do: show "Payment processing", do NOT offer to pay again (that could charge twice), and ask
@@ -17,7 +17,7 @@ public enum PaymentResult: Sendable, Hashable {
     ///
     /// Versioning note (interview point, same as Android): adding a case to a public enum breaks every app with a
     /// `switch` over all the cases. Their code stops compiling until they add `case .processing`. Nothing breaks at
-    /// runtime, but it's a SOURCE-breaking change, so think about 2.0.0 vs 1.6.0 before releasing.
+    /// runtime, but it's a SOURCE-breaking change, which is why this shipped as 2.0.0.
     /// (Apple's own frameworks avoid this with **`@unknown default`**: apps must write it for Apple's enums, so Apple
     /// can add cases. That only applies to libraries built with "library evolution" on, not to a source package like this.)
     case processing(Processing)

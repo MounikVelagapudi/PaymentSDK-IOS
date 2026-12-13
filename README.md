@@ -36,7 +36,7 @@ Same idea, same structure, same server, written in **Swift** instead of Kotlin.
 
 ### Run the app
 
-1. Open **`PaymentSDKExample.xcodeproj`** in **Xcode** (double-click it, or **File → Open**).
+1. Open **`Example/PaymentSDKExample.xcodeproj`** in **Xcode** (double-click it, or **File → Open**).
 2. At the top of the window, pick the **scheme** `PaymentSDKExample` and a **Simulator**, e.g. **iPhone 18 Pro**.
 3. Press **▶ Run** or **⌘R** (Cmd + R).
 4. The **iOS Simulator** opens and shows the app.
@@ -55,11 +55,11 @@ Same idea, same structure, same server, written in **Swift** instead of Kotlin.
 ### Run the tests
 
 ```bash
-cd PaymentSDK && swift test        # on the Mac: 55 tests (≈ ./gradlew :paymentsdk:testDebugUnitTest)
+swift test                         # from the repo root, on the Mac: 82 tests (≈ ./gradlew :paymentsdk:testDebugUnitTest)
 xcodebuild test -scheme PaymentSDK -destination 'platform=iOS Simulator,name=iPhone 18 Pro'   # in the Simulator
 ```
 
-Or in Xcode: open the **`PaymentSDK`** folder (or the app project), pick the `PaymentSDK` scheme, press **⌘U**.
+Or in Xcode: open the repo folder (it has `Package.swift`) or the example project, pick the `PaymentSDK` scheme, press **⌘U**.
 
 ### Pay against the shared payment server
 
@@ -92,24 +92,28 @@ Any future expiry (e.g. `12` / `30`), any 3-digit CVV (4 digits for Amex).
 ### The files
 
 ```
-PaymentSDK-iOS/
-├── PaymentSDK/                              ← the SDK, a SWIFT PACKAGE (≈ Android's :paymentsdk module)
-│   ├── Package.swift                        ← the package's build file (≈ paymentsdk/build.gradle.kts)
-│   ├── CHANGELOG.md                         ← what changed in each version
-│   ├── Sources/PaymentSDK/
-│   │   ├── API/                             PUBLIC: the only part other apps can see
-│   │   ├── Presentation/Checkout/           SwiftUI screen + view model
-│   │   ├── Domain/                          business rules, plain Swift (Model, Repository, UseCase)
-│   │   ├── Data/                            URLSession client, fake server, DTOs, repository
-│   │   ├── DI/PaymentSDKContainer.swift     creates the SDK's objects
-│   │   └── Resources/Localizable.xcstrings  every text on screen (≈ res/values/strings.xml)
-│   └── Tests/PaymentSDKTests/               unit tests (≈ src/test/), same names as Android
-├── PaymentSDKExample/                       ← the demo app (≈ Android's :sample)
-│   ├── PaymentSDKExampleApp.swift           ← ENTRY POINT (@main); calls PaymentSDK.initialize
-│   └── ContentView.swift                    ← "2 movie tickets" screen, Pay button, local-server switch
-├── PaymentSDKExample.xcodeproj              ← the Xcode PROJECT (uses PaymentSDK as a local package)
+PaymentSDK-iOS/                              ← the repo root IS the SWIFT PACKAGE (≈ Android's :paymentsdk module)
+├── Package.swift                            ← the package's build file (≈ paymentsdk/build.gradle.kts)
+├── CHANGELOG.md                             ← what changed in each version
+├── Sources/PaymentSDK/
+│   ├── API/                                 PUBLIC: the only part other apps can see
+│   ├── Presentation/Checkout/               SwiftUI screen + view model + theme + strings
+│   ├── Domain/                              business rules, plain Swift (Model, Repository, UseCase)
+│   ├── Data/                                URLSession client, fake server, DTOs, repository
+│   ├── DI/PaymentSDKContainer.swift         creates the SDK's objects
+│   └── Resources/Localizable.xcstrings      every text on screen (≈ res/values/strings.xml)
+├── Tests/PaymentSDKTests/                   unit tests (≈ src/test/), same names as Android
+├── Example/                                 ← the demo app (≈ Android's :sample)
+│   ├── PaymentSDKExample.xcodeproj          ← the Xcode PROJECT (uses the package at `..`)
+│   └── PaymentSDKExample/
+│       ├── PaymentSDKExampleApp.swift       ← ENTRY POINT (@main); calls PaymentSDK.initialize
+│       └── ContentView.swift                ← "2 movie tickets" screen, Pay button, switches
 ├── README.md, .gitignore
 ```
+
+**Why `Package.swift` is at the root:** Swift Package Manager downloads a package **by git URL + tag** and reads
+`Package.swift` from the **top of the repo**. In a subfolder, other apps couldn't add it by URL. The example app
+lives in `Example/`, which SPM ignores (it only builds `Sources/` and `Tests/`).
 
 Every Swift file has comments that say **what each type, function and attribute does, and its Android
 equivalent** (e.g. `@Observable` ≈ `StateFlow`). Read the code side by side with the Android version.
@@ -297,32 +301,42 @@ package (`Packages/POS`) opens `.paymentSDKCheckout` from `PosScreen.swift`. See
   the Entertainment integration forced the SDK's `minSdk` down.
 - **Xcode 16 or later** (the package uses Swift 6).
 
-### Step 1: add the package (a local package dependency)
+### Step 1: add the package
 
-**In Xcode (recommended):**
-1. Open the Entertainment-iOS project.
-2. **File → Add Package Dependencies… → Add Local…**
-3. Pick the folder **`~/XcodeProjects/PaymentSDK-iOS/PaymentSDK`** (the folder with `Package.swift`).
-4. Add the **`PaymentSDK`** library to the app **target**.
+**From GitHub, by version (how partner apps do it, 2.0.0+):**
+1. In Xcode: **File → Add Package Dependencies…**
+2. Paste **`https://github.com/MounikVelagapudi/PaymentSDK-IOS`**, choose **Up to Next Major Version** from **`2.0.0`**.
+3. Add the **`PaymentSDK`** library to the app **target**. Xcode records the exact version in **`Package.resolved`**
+   (≈ a Gradle lock file).
+
+The repo is private, so Xcode needs your GitHub account (**Xcode → Settings → Accounts**) to download it.
+
+**As a local folder (while developing the SDK and the app together):**
+1. **File → Add Package Dependencies… → Add Local…**
+2. Pick the folder **`~/XcodeProjects/PaymentSDK-iOS`** (the folder with `Package.swift`).
+3. Add the **`PaymentSDK`** library to the app **target**.
 
 **By hand** in the new JSON project format (`project.xcproj`), with the path **relative to the `.xcodeproj`'s folder**:
 
 ```json
-"packages": [ { "kind": "local", "path": "../PaymentSDK-iOS/PaymentSDK" } ],
+"packages": [ { "kind": "local", "path": "../PaymentSDK-iOS" } ],
 ...
 "targets": [ { ...
   "package-product-members": [
-    { "package": "PaymentSDK", "product-name": "PaymentSDK", "build-phase": { "build-phase": "frameworks" } }
+    { "package": "PaymentSDK-iOS", "product-name": "PaymentSDK", "build-phase": { "build-phase": "frameworks" } }
   ],
 } ]
 ```
 
+Note: `"package"` is the **last folder name of the path** (`PaymentSDK-iOS`), not the name in `Package.swift`.
+(That's why the example app, whose path is `..`, uses `"package": ".."`.)
 Then check it: `xcprojformatter <App>.xcodeproj` (prints the file, or an error) and `xcodebuild ... build`.
 
 **From another Swift package** (`Package.swift`):
 
 ```swift
-dependencies: [.package(path: "../PaymentSDK-iOS/PaymentSDK")],
+dependencies: [.package(url: "https://github.com/MounikVelagapudi/PaymentSDK-IOS", from: "2.0.0")],
+// or, while developing both together: .package(path: "../PaymentSDK-iOS")
 targets: [.target(name: "MyFeature", dependencies: [.product(name: "PaymentSDK", package: "PaymentSDK")])]
 ```
 
@@ -381,7 +395,7 @@ retry. The app only gets the **final result**.
 | **Local server** from the Simulator | `.remote(baseURL: URL(string: "http://localhost:8080/")!)`. `localhost` needs **no** App Transport Security exception (we checked). |
 | **Real iPhone** → server on your Mac | Use the Mac's IP address over `http://`: needs **`NSAllowsLocalNetworking`** in the app's `Info.plist`, and the SDK only allows `http://` for `localhost`, so use HTTPS or test in the Simulator. |
 | **Versions** | The local package always uses the code on disk. Its version is `PaymentSDK.version` and `CHANGELOG.md`. |
-| **Remote (git) dependency later** | SPM needs `Package.swift` at the **root** of a git repo, with a **git tag** like `1.4.0`. Here the package is in a subfolder, so it would move to its own repo first (see the roadmap). |
+| **Remote (git) dependency** | SPM needs `Package.swift` at the **root** of a git repo, with a **git tag** like `2.0.0`. Done in Step 8.5: add it by URL from `2.0.0`. |
 
 ---
 
@@ -407,8 +421,8 @@ Same test names and cases as Android.
 the SDK's `URLSession` makes, so no real network is used and tests run in parallel.
 
 ```bash
-cd PaymentSDK
-swift test                                                      # 62 tests on the Mac
+cd ~/XcodeProjects/PaymentSDK-iOS
+swift test                                                      # 82 tests on the Mac
 PAYMENTSDK_LOCAL_SERVER=1 swift test --filter LocalServerTests  # end to end (start the server first)
 TEST_RUNNER_PAYMENTSDK_LOCAL_SERVER=1 xcodebuild test -scheme PaymentSDK \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -only-testing:PaymentSDKTests/LocalServerTests
@@ -476,6 +490,8 @@ into the Simulator.
 | **`@unknown default`** | A `switch` branch for cases a library may add **later**. Required for Apple's enums, so Apple can add cases without breaking apps. | An **`else`** branch in `when` |
 | **Library evolution** | A build setting that keeps a compiled framework working with newer versions (a stable binary interface). Off for source packages like ours. | **Binary compatibility** of an AAR |
 | **`guard case .x(let v) = value else { ... }`** | Checks for one enum case and pulls out its value; otherwise leaves early. | `val v = (value as? X) ?: return` |
+| **`Package.resolved`** | The exact version of every package an app uses, written by Xcode/SPM. Commit it in apps. | A Gradle **lock file** |
+| **`.package(url:from: "2.0.0")`** | "Any version from 2.0.0 up to (not including) 3.0.0": takes fixes and features, never breaking changes. | `2.+` in Gradle |
 | **`@Entry`** | Creates a custom **environment value** in one line; views read it with `@Environment(\.name)`. | **`compositionLocalOf`** + `CompositionLocalProvider` |
 | **`.preferredColorScheme(.dark)`** | Forces light or dark for the current window or sheet. `nil` = follow the phone. | `MaterialTheme(darkTheme = ...)` / `AppCompatDelegate.setDefaultNightMode` |
 | **`.tint(color)`** | The accent color of buttons, links, switches and the text cursor inside. | `colorScheme.primary` |
@@ -638,7 +654,7 @@ into the Simulator.
 
 ## 9. Plan
 
-Built in the **same order as Android** (see the Android README, "How we built it, step by step"). Steps 0–7 and 8.1–8.4 done ✅
+Built in the **same order as Android** (see the Android README, "How we built it, step by step"). All steps done, through 8.5 (release **2.0.0**) ✅
 
 | Step | What | Key iOS words you'll meet |
 |---|---|---|
@@ -654,7 +670,7 @@ Built in the **same order as Android** (see the Android README, "How we built it
 | **8.2** | Config options: **appearance**, **locale**, **payment methods** (API only) | **`Hashable`**, **`CaseIterable`**, **`Locale`**, **`Set`**, backticked names |
 | **8.3** | **`processing`** result (source-breaking: seen for real in Entertainment-iOS) | **`@unknown default`**, **library evolution**, `guard case` |
 | **8.4** | Apply **theme** + **locale** in checkout | **`.preferredColorScheme`**, **`.tint`**, **`@Entry`**, **`.lproj`** |
-| **8.5** | Release by **git tag** | (next) |
+| **8.5** | Own repo, package at the root, **2.0.0** by **git tag** | **`Package.resolved`**, **`from:`** version rule |
 
 ---
 
@@ -924,9 +940,31 @@ That's what every partner app would see: a **source-breaking** change, so strict
 **Check it:** `swift test` → **82 passed** (9 new: theme mapping, color splitting, language folder, English
 fallback, French amounts, phone default). The example app builds. Try it: turn on **Brand theme** and pay.
 
-**Roadmap (not done)**
-- [ ] **Step 8.5:** commit, private GitHub repo, release by **git tag**
-- [ ] Move the package to **its own git repo** with tag `1.4.0`, so apps can add it by URL (SPM needs `Package.swift` at a repo root)
+### Step 8.5: Its own repo + release 2.0.0 by git tag ✅
+
+**What we did**
+- First commit, authored by **Mounik Velagapudi**, pushed to **github.com/MounikVelagapudi/PaymentSDK-IOS**.
+- **Moved `Package.swift`, `Sources/`, `Tests/` and `CHANGELOG.md` to the repo root**, and the example app into
+  **`Example/`** (its project now points at the package with `..`). Swift Package Manager only finds a package whose
+  `Package.swift` is at the top of the repo.
+- **Version 2.0.0** everywhere (`PaymentSDK.version`, CHANGELOG with a **migration guide**). **2.0.0, not 1.6.0**,
+  because `processing` breaks apps' exhaustive `switch`: semantic versioning requires a MAJOR bump.
+- **Git tag `2.0.0`** on that commit. On iOS, **publishing = pushing the tag**: no artifact repository.
+
+**Android vs iOS release, side by side**
+
+| | Android | iOS |
+|---|---|---|
+| What gets published | Built **AAR** + POM, uploaded | Nothing built: the **source code at a git tag** |
+| Where | Maven repository (GitHub Packages) | The git repo itself |
+| How a release happens | `./gradlew publish...` (CI, with a token) | `git tag 2.0.0 && git push origin 2.0.0` |
+| How apps add it | `implementation("com.paymentsdk:paymentsdk:2.0.0")` | `.package(url: "...PaymentSDK-IOS", from: "2.0.0")` |
+| Version pinning | Exact version in `build.gradle` | `from: "2.0.0"` = any 2.x.x; exact one in **`Package.resolved`** |
+| Never change a release | Repos refuse to overwrite | Don't move or delete a tag once pushed (apps and caches remember it) |
+
+**Tag names:** SPM reads **`2.0.0`** and **`v2.0.0`**; plain `2.0.0` is the usual style for Swift packages.
+
+**Roadmap (not done)** with tag `1.4.0`, so apps can add it by URL (SPM needs `Package.swift` at a repo root)
 - [ ] An **`async` API for UIKit apps** (`await PaymentSDK.presentCheckout(request)`), if Entertainment-iOS needs it
 - [ ] **XCUITest** UI tests for checkout, including VoiceOver checks
 - [ ] Refund API, saved cards (**Keychain** + **Face ID**), certificate pinning, Apple Pay, CI

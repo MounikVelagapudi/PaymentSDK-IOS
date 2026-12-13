@@ -24,9 +24,9 @@ struct CheckoutRoute: View {
 
     private let onFinish: (PaymentResult) -> Void
 
-    /// The app's ``PaymentSDKAppearance``, ready for SwiftUI. Added in 1.6.0.
+    /// The app's ``PaymentSDKAppearance``, ready for SwiftUI. Added in 2.0.0.
     private let theme: CheckoutTheme
-    /// The texts in the app's chosen ``PaymentSDKConfig/locale`` (or the phone's language). Added in 1.6.0.
+    /// The texts in the app's chosen ``PaymentSDKConfig/locale`` (or the phone's language). Added in 2.0.0.
     private let strings: CheckoutStrings
 
     /// A custom `init`: builds the view model once. `_viewModel` is the `@State` wrapper itself
@@ -67,7 +67,7 @@ struct CheckoutRoute: View {
                 PrivacyCover()
             }
         }
-        // 1.6.0: the app's look and language, applied ONCE here to everything above (screen + privacy cover).
+        // 2.0.0: the app's look and language, applied ONCE here to everything above (screen + privacy cover).
         // ≈ Android wrapping `setContent { PaymentSDKTheme(appearance) { ... } }` in a context with another locale.
         // **`.environment(key, value)`** hands a value to every view inside ≈ `CompositionLocalProvider(...)`:
         // - `\.checkoutStrings`: our texts in the chosen language (see `CheckoutStrings`).

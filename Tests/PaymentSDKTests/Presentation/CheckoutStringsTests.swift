@@ -21,7 +21,7 @@ struct CheckoutStringsTests {
         #expect(english.fieldError(.expired, invalidMessage: "x") == "This card has expired")
     }
 
-    // MARK: 1.6.0 locale
+    // MARK: 2.0.0 locale
 
     @Test func anAppLocaleReadsFromThatLanguagesFolder() {
         #expect(english.bundle.bundleURL.lastPathComponent == "en.lproj")

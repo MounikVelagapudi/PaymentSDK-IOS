@@ -6,9 +6,25 @@ MAJOR = breaking change, MINOR = new feature (backwards compatible), PATCH = bug
 The iOS SDK starts at **1.4.0** on purpose: its public API matches the **Android SDK 1.4.0**, so both
 platforms share one version number for the same features. There were no earlier iOS releases.
 
-## Unreleased (1.6.0)
+## 2.0.0
 
-Matches the Android SDK's "Unreleased" config options.
+The first iOS release published from its own repository, by **git tag** (`2.0.0`). Same features as the Android
+SDK's next release.
+
+**Why 2.0.0 and not 1.6.0:** the new `PaymentResult.processing` case is source-breaking (see Compatibility).
+Semantic versioning says a breaking change needs a new MAJOR version, so apps upgrading know to check their code.
+
+### How to add it
+In Xcode: **File → Add Package Dependencies…**, paste `https://github.com/MounikVelagapudi/PaymentSDK-IOS`,
+choose **Up to Next Major Version** from `2.0.0`. Or in a `Package.swift`:
+
+```swift
+.package(url: "https://github.com/MounikVelagapudi/PaymentSDK-IOS", from: "2.0.0")
+```
+
+### Migrating from 1.x
+- Add `case .processing(let p)` to every `switch` over `PaymentResult`: show "Payment processing", don't offer to
+  pay again, and ask your backend about `p.orderId`.
 
 ### Added
 - `PaymentSDKConfig.appearance`: `PaymentSDKAppearance(colorMode:primaryColorRGB:cornerRadius:)` and
@@ -29,8 +45,7 @@ Matches the Android SDK's "Unreleased" config options.
 
 ### Compatibility
 - **Source-breaking:** apps with a `switch` over every `PaymentResult` case stop compiling ("switch must be
-  exhaustive") until they add `case .processing`. Nothing changes at runtime. Strictly this makes the release
-  **2.0.0**; decide before tagging, and keep the same choice as Android.
+  exhaustive") until they add `case .processing`. Nothing changes at runtime. Hence **2.0.0**.
 - The new `PaymentSDKConfig` parameters come last and all have defaults, so that part is not breaking.
 
 ## 1.5.0

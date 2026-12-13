@@ -10,7 +10,7 @@ struct ContentView: View {
     @State private var paymentRequest: PaymentRequest?
     @State private var lastResult = "No payment yet"
     @State private var useLocalServer = false
-    /// Shows the 1.6.0 appearance + locale options: purple, dark, rounder corners, French number format.
+    /// Shows the 2.0.0 appearance + locale options: purple, dark, rounder corners, French number format.
     @State private var useBrandTheme = false
 
     var body: some View {
@@ -67,7 +67,7 @@ struct ContentView: View {
             merchantName: "Movie Night Tickets",
             environment: environment,
             publishableKey: PaymentSDKSandbox.publishableKey,
-            // 1.6.0: looks and language only. They never change the amount or who gets paid.
+            // 2.0.0: looks and language only. They never change the amount or who gets paid.
             appearance: useBrandTheme
                 ? PaymentSDKAppearance(colorMode: .dark, primaryColorRGB: 0x6200EE, cornerRadius: 14)
                 : .default,
@@ -80,7 +80,7 @@ struct ContentView: View {
         switch result {
         case .success(let payment):
             "Paid with card •••• \(payment.cardLast4)\nYou earned \(payment.creditsEarned) credits!\nTransaction: \(payment.transactionId)"
-        // Added in SDK 1.6.0. Never offer "pay again" here: the first payment may still go through.
+        // Added in SDK 2.0.0. Never offer "pay again" here: the first payment may still go through.
         case .processing(let processing):
             "Payment processing for \(processing.orderId). We'll confirm it shortly."
         case .cancelled:
