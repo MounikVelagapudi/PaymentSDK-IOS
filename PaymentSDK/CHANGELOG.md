@@ -1,0 +1,86 @@
+# Changelog
+
+All notable changes to the PaymentSDK **iOS** SDK. Versions follow [Semantic Versioning](https://semver.org):
+MAJOR = breaking change, MINOR = new feature (backwards compatible), PATCH = bug fix.
+
+The iOS SDK starts at **1.4.0** on purpose: its public API matches the **Android SDK 1.4.0**, so both
+platforms share one version number for the same features. There were no earlier iOS releases.
+
+## Unreleased (1.6.0)
+
+Matches the Android SDK's "Unreleased" config options.
+
+### Added
+- `PaymentSDKConfig.appearance`: `PaymentSDKAppearance(colorMode:primaryColorRGB:cornerRadius:)` and
+  `PaymentSDKColorMode` (`.system` / `.light` / `.dark`). Looks only, never money. **Applied in checkout:**
+  light/dark, the Pay button's color, and the corners of the button and the text fields.
+- `PaymentSDKConfig.locale`: checkout's language and amount format (`nil` = the phone's). **Applied:** amounts are
+  formatted in that locale; texts come from that language when the SDK ships it (English only today, like Android).
+- `PaymentResult.processing(Processing)` with `orderId`: the outcome isn't known yet (connection dropped after the
+  card was sent, or the bank is still deciding). The app must not offer to pay again and should ask its backend.
+  **Not returned by checkout yet** (TODO in `CheckoutViewModel`).
+- `PaymentSDKConfig.allowedPaymentMethods`: `Set<PaymentMethodType>?` (`.card`, `.applePay`). A filter only: it can
+  hide a method the server allows, never add one. An empty set stops the app. **Not applied yet.**
+
+### Differences from Android (on purpose)
+- `.applePay` instead of `GOOGLE_PAY`: each platform has its own wallet.
+- `primaryColorRGB` is `0xRRGGBB` (Android's is ARGB `0xFF6200EE`); passing an ARGB number stops the app.
+- `cornerRadius` is in points (Android: dp).
+
+### Compatibility
+- **Source-breaking:** apps with a `switch` over every `PaymentResult` case stop compiling ("switch must be
+  exhaustive") until they add `case .processing`. Nothing changes at runtime. Strictly this makes the release
+  **2.0.0**; decide before tagging, and keep the same choice as Android.
+- The new `PaymentSDKConfig` parameters come last and all have defaults, so that part is not breaking.
+
+## 1.5.0
+
+Same features as Android 1.5.0.
+
+### Added
+- **Payment intents.** The merchant's backend creates an intent with its **secret key** (`sk_...`) and fixes the
+  amount. The app passes only the **client secret** to `PaymentRequest.forPaymentIntent(clientSecret:)`.
+  Checkout loads the amount from the server and pays the intent, so a tampered app can't change the price.
+- `PaymentSDKConfig.publishableKey` (`pk_...`), sent as `Authorization: Bearer pk_...`. A secret key stops the app.
+- **Headless API:** `PaymentSDK.retrievePaymentIntent(clientSecret:)` returns a `PaymentIntentLookup`
+  (`.found` / `.failed(code)`) without opening checkout. It runs the same use case as the checkout screen.
+- `PaymentSDKSandbox`: creates and checks intents offline, playing the merchant's backend in the sandbox.
+  Intents expire after **15 minutes** and can be paid **once** (same rules as the shared server).
+
+### Deprecated
+- `PaymentRequest(orderId:amountInCents:currencyCode:)`: the app shouldn't decide the amount. Still works in 1.x.
+
+### Compatibility
+- **No breaking changes.** The new `PaymentSDKConfig` parameter has a default.
+
+## 1.4.0
+
+First iOS release. Same features, server contract and sandbox test cards as Android 1.4.0.
+
+### Added
+- **Public API:** `PaymentSDK.initialize(config:)`, `PaymentSDK.isInitialized`, `PaymentSDK.version`,
+  `PaymentSDKConfig(merchantName:environment:)`, `PaymentSDKEnvironment.sandbox` / `.remote(baseURL:)`,
+  `PaymentRequest(orderId:amountInCents:currencyCode:)`, `PaymentResult` (`.success`, `.cancelled`, `.failed`),
+  `FailureReason`.
+- **Checkout:** the `.paymentSDKCheckout(request:onResult:)` SwiftUI modifier. Card number, expiry month and year,
+  CVV. Luhn check, expiry not in the past, 4-digit CVV for Amex and 3 otherwise. Tokenize, then charge.
+- **Safe retries:** an `Idempotency-Key` header on every charge. Kept after a network error, timeout, 5xx, 408 or 429;
+  replaced after a decline or when the card changes.
+- **Reward credits:** `PaymentResult.Success.creditsEarned`, decided by the server (0 if missing, never negative).
+- **Order id:** `PaymentResult.Success.orderId` echoes `PaymentRequest.orderId`.
+- **Sandbox** (in-memory server) and **remote** (`URLSession`) environments. `http://` is allowed only for
+  `localhost` / `127.0.0.1`; everything else must be `https://`.
+- **Security:** card data is never stored or logged (masked `description`, `debugDescription` and `dump`);
+  an ephemeral `URLSession` (no disk cache, no cookies); card details are hidden while the app is in the
+  background or the screen is being recorded.
+- **Accessibility:** VoiceOver reads each field's actual error, payment errors are announced, Dynamic Type up to
+  accessibility sizes, 44pt touch targets, the merchant name is a header.
+
+### Requirements
+- iOS 17 or later. Swift 6 (Xcode 16 or later).
+
+### Differences from Android 1.4.0
+- `PaymentSDKEnvironment.remote(baseURL:)` takes a `URL` and doesn't accept `10.0.2.2` (Android emulator only).
+- `FailureReason.invalidRequest` exists for parity but is never returned: an invalid `PaymentRequest` stops the
+  app at creation time (`precondition`), like Android's `require`.
+- `PaymentSDK.initialize` takes no `context`: iOS has none.
