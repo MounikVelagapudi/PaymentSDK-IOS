@@ -6,6 +6,22 @@ MAJOR = breaking change, MINOR = new feature (backwards compatible), PATCH = bug
 The iOS SDK starts at **1.4.0** on purpose: its public API matches the **Android SDK 1.4.0**, so both
 platforms share one version number for the same features. There were no earlier iOS releases.
 
+## 2.1.0
+
+New optional settings only: apps on 2.0.0 compile and behave the same (MINOR version). Same as **Android 2.1.0**.
+
+### Added
+- **Logging** you control: `PaymentSDKConfig.logLevel` (`.none`, `.error` (default), `.info`, `.debug`) and
+  `PaymentSDKConfig.logger` (a `@Sendable (PaymentSDKLogLevel, String) -> Void` closure; `nil` = Apple's unified log,
+  subsystem `com.paymentsdk`, with `privacy: .private`). The SDK depends on no logging library.
+  - Every line is **redacted** first: card numbers cut to the last 4 digits, `pk_`/`sk_` keys, `tok_` tokens and
+    client secrets masked, error text included. Card input (number, CVV) is never logged.
+  - In a Release build, `.debug` is lowered to `.info` automatically.
+  - Logged: SDK set up, checkout opened, payment approved or not (with the error and order id), network/HTTP
+    failures (status code only, never response bodies).
+- **Version badge** for testers: "PaymentSDK 2.1.0 · Sandbox" under the Pay button, only with the sandbox or
+  `.debug` logging. Real customers never see it.
+
 ## 2.0.0
 
 The first iOS release published from its own repository, by **git tag** (`2.0.0`). Same features as the Android

@@ -30,6 +30,7 @@ final class CheckoutViewModel {
     @ObservationIgnored private let loadPaymentIntent: LoadPaymentIntentUseCase
     @ObservationIgnored private let payPaymentIntent: PayPaymentIntentUseCase
     @ObservationIgnored private let newIdempotencyKey: () -> String
+    @ObservationIgnored private let log: SdkLog
 
     /// One key per payment attempt. Kept after a network error (we don't know if the charge happened,
     /// so a retry must be recognised as the SAME payment). Replaced after a decline or when the card changes.
@@ -42,8 +43,11 @@ final class CheckoutViewModel {
         payWithCard: PayWithCardUseCase,
         loadPaymentIntent: LoadPaymentIntentUseCase,
         payPaymentIntent: PayPaymentIntentUseCase,
-        newIdempotencyKey: @escaping () -> String = { UUID().uuidString } // ≈ UUID.randomUUID().toString()
+        newIdempotencyKey: @escaping () -> String = { UUID().uuidString }, // ≈ UUID.randomUUID().toString()
+        log: SdkLog = .none,
+        versionBadge: String? = nil
     ) {
+        self.log = log
         self.request = request
         self.validateCard = validateCard
         self.payWithCard = payWithCard
@@ -57,11 +61,14 @@ final class CheckoutViewModel {
             currencyCode: request.currencyCode,
             orderId: request.orderId
         )
+        uiState.versionBadge = versionBadge
+        // Never the client secret itself: it's what lets someone pay this intent.
+        log.info("Checkout opened for \(request.clientSecret != nil ? "payment intent" : "order \(request.orderId)")")
         if let clientSecret = request.clientSecret {
             loadIntent(clientSecret)
         }
 
-        // TODO(you, 2.0.0 payment methods), same plan as Android's CheckoutViewModel: show only
+        // TODO(you, 2.1.0 payment methods), same plan as Android's CheckoutViewModel: show only
         //  (methods the server allows for this intent) ∩ (PaymentSDKConfig.allowedPaymentMethods).
         //  1. Server (shared with Android, so do it ONCE): add `allowedPaymentMethods` to the payment intent and
         //     return it from /v1/payment_intents/retrieve.
@@ -132,9 +139,10 @@ final class CheckoutViewModel {
             }
             switch outcome {
             case .success(let receipt):
+                log.info("Payment approved, transaction \(receipt.transactionId), order \(uiState.orderId)")
                 uiState.isProcessing = false
                 uiState.completedPayment = receipt
-            // TODO(you, 2.0.0 processing), same plan as Android's CheckoutViewModel. Today a network error just
+            // TODO(you, 2.1.0 Processing), same plan as Android's CheckoutViewModel. Today a network error just
             //  shows "try again". Add this:
             //  - Count retries that failed with `.networkUnavailable` for the SAME idempotency key.
             //  - After a few (e.g. 3), stop and finish checkout with `.processing(.init(orderId: uiState.orderId))`,
@@ -144,6 +152,7 @@ final class CheckoutViewModel {
             //    (it already does that for `completedPayment` → `.success`).
             //  The host app then asks its backend, which knows the truth from the signed webhook.
             case .failure(let error):
+                log.info("Payment not completed: \(error), order \(uiState.orderId)")
                 if error != .networkUnavailable {
                     idempotencyKey = newIdempotencyKey() // final answer: the next attempt is a new payment
                 }
@@ -159,11 +168,13 @@ final class CheckoutViewModel {
         loadTask = Task {
             switch await loadPaymentIntent(clientSecret: clientSecret) {
             case .success(let intent):
+                log.debug("Payment intent loaded: order \(intent.orderId), \(intent.amountInCents) \(intent.currencyCode) (cents)")
                 uiState.amountInCents = intent.amountInCents
                 uiState.currencyCode = intent.currencyCode
                 uiState.orderId = intent.orderId
                 uiState.isLoadingPayment = false
             case .failure(let error):
+                log.info("Payment intent could not be loaded: \(error)")
                 uiState.isLoadingPayment = false
                 uiState.paymentError = error
             }

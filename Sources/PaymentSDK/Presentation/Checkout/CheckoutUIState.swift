@@ -25,4 +25,7 @@ struct CheckoutUIState: Equatable {
 
     /// Set once the charge succeeds. `CheckoutRoute` sees it and closes the screen with a success result.
     var completedPayment: PaymentReceipt?
+
+    /// e.g. "PaymentSDK 2.1.0 · Sandbox", shown small at the bottom. Test setups only; `nil` for customers.
+    var versionBadge: String?
 }

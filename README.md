@@ -654,7 +654,7 @@ into the Simulator.
 
 ## 9. Plan
 
-Built in the **same order as Android** (see the Android README, "How we built it, step by step"). All steps done, through 8.5 (release **2.0.0**) ✅
+Built in the **same order as Android** (see the Android README, "How we built it, step by step"). All steps done, through 9 (logging, **2.1.0** in code; **2.0.0** released) ✅
 
 | Step | What | Key iOS words you'll meet |
 |---|---|---|
@@ -671,6 +671,7 @@ Built in the **same order as Android** (see the Android README, "How we built it
 | **8.3** | **`processing`** result (source-breaking: seen for real in Entertainment-iOS) | **`@unknown default`**, **library evolution**, `guard case` |
 | **8.4** | Apply **theme** + **locale** in checkout | **`.preferredColorScheme`**, **`.tint`**, **`@Entry`**, **`.lproj`** |
 | **8.5** | Own repo, package at the root, **2.0.0** by **git tag** | **`Package.resolved`**, **`from:`** version rule |
+| **9** | **Logging** (level + host's logger + redaction) and a test-only **version badge** (**2.1.0**) | **`os.Logger`**, **`privacy: .private`**, **`#if DEBUG`**, **`Regex`**, `@Sendable` closures |
 
 ---
 
@@ -950,6 +951,20 @@ fallback, French amounts, phone default). The example app builds. Try it: turn o
 - **Version 2.0.0** everywhere (`PaymentSDK.version`, CHANGELOG with a **migration guide**). **2.0.0, not 1.6.0**,
   because `processing` breaks apps' exhaustive `switch`: semantic versioning requires a MAJOR bump.
 - **Git tag `2.0.0`** on that commit. On iOS, **publishing = pushing the tag**: no artifact repository.
+
+### Step 9: Logging (2.1.0, not released yet)
+
+- **Public API:** `PaymentSDKConfig.logLevel` + `logger` (a `@Sendable (level, message)` closure ≈ Android's
+  `fun interface PaymentSDKLogger`). The host plugs in its own logging; the default is **`os.Logger`**
+  (subsystem `com.paymentsdk`) with **`privacy: .private`**, so text is hidden in logs collected from devices.
+- **Inside:** every type logs through one `SdkLog` (`Logging/`), which drops lines below the level and runs
+  everything through `Redactor` (card numbers → last 4; keys, tokens, client secrets masked; error text too).
+- **Release safety:** **`#if DEBUG`** works inside a Swift package because SPM builds it with the app's
+  configuration, so `.debug` becomes `.info` in Release (Android checks `FLAG_DEBUGGABLE` instead).
+- **Version badge:** "PaymentSDK 2.1.0 · Sandbox" under the Pay button with the sandbox or `.debug` logging.
+- **Check it:** `swift test` → **93 passed** (11 new, including a whole payment at `.debug` that fails if the card
+  number, CVV or a token shows up in any line).
+- **Release:** commit, then `git tag 2.1.0 && git push origin 2.1.0`.
 
 **Android vs iOS release, side by side**
 

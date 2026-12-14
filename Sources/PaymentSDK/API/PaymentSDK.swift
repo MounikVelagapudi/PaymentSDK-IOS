@@ -10,7 +10,7 @@ public enum PaymentSDK {
 
     /// The SDK version. Sent to the server with every request, which helps support teams.
     /// **`static let`** ≈ `const val VERSION` in an `object`.
-    public static let version = "2.0.0"
+    public static let version = "2.1.0"
 
     /// `true` once ``initialize(config:)`` has been called.
     /// A computed **`static var`** with only a getter ≈ `val isInitialized: Boolean get() = ...`.
@@ -19,7 +19,11 @@ public enum PaymentSDK {
     /// Sets up PaymentSDK. Safe to call more than once; the latest `config` wins.
     /// (No `context` parameter: iOS has no `Context`, the SDK reaches what it needs directly.)
     public static func initialize(config: PaymentSDKConfig) {
-        state.withLock { $0 = PaymentSDKContainer(config: config) }
+        let container = PaymentSDKContainer(config: config)
+        state.withLock { $0 = container }
+        container.log.info(
+            "PaymentSDK \(version) initialized, environment=\(container.environmentName), log level=\(container.log.level)"
+        )
     }
 
     /// Headless API: reads a payment intent without opening checkout, e.g. to show "You'll pay $17.98"

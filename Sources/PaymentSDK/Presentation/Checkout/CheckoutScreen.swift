@@ -38,7 +38,9 @@ struct CheckoutRoute: View {
             validateCard: container.validateCard,
             payWithCard: container.payWithCard,
             loadPaymentIntent: container.loadPaymentIntent,
-            payPaymentIntent: container.payPaymentIntent
+            payPaymentIntent: container.payPaymentIntent,
+            log: container.log,
+            versionBadge: container.versionBadge
         ))
         self.onFinish = onFinish
         self.theme = CheckoutTheme(container.config.appearance)
@@ -203,6 +205,14 @@ struct CheckoutScreen: View {
                     }
                     .buttonStyle(.borderedProminent) // ≈ Material filled `Button`
                     .disabled(!inputsEnabled || amount == nil) // ≈ `enabled = inputsEnabled && amount != null`
+
+                    // 2.1.0: which SDK version this is, for testers. Only in test setups (sandbox or `.debug` logging).
+                    if let badge = state.versionBadge {
+                        Text(badge)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity)
+                    }
                 }
                 .disabled(!inputsEnabled) // locks every field while charging
                 .padding(16)

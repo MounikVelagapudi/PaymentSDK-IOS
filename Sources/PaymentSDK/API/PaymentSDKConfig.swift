@@ -43,6 +43,15 @@ public struct PaymentSDKConfig: Sendable {
     /// **`Set<...>`** ≈ Kotlin's `Set<...>`: no duplicates, order doesn't matter.
     public let allowedPaymentMethods: Set<PaymentMethodType>?
 
+    /// Added in 2.1.0. How much the SDK logs. Default: errors only.
+    /// Recommended: `.debug` in Debug builds, `.error` in Release. `.debug` also shows the SDK version at the
+    /// bottom of checkout, so testers can see which SDK they run.
+    public let logLevel: PaymentSDKLogLevel
+
+    /// Added in 2.1.0. Where log lines go. `nil` = Apple's unified log (`os.Logger`, subsystem `com.paymentsdk`).
+    /// Pass your own to send SDK lines to Crashlytics, etc. Lines arrive already redacted.
+    public let logger: PaymentSDKLogger?
+
     /// **`init`** ≈ a Kotlin constructor. A struct's `init` must be marked `public` to be usable from apps.
     ///
     /// The new 2.0.0 parameters go at the END, each with a default, so every existing call still compiles:
@@ -53,7 +62,9 @@ public struct PaymentSDKConfig: Sendable {
         publishableKey: String? = nil,
         appearance: PaymentSDKAppearance = .default,
         locale: Locale? = nil,
-        allowedPaymentMethods: Set<PaymentMethodType>? = nil
+        allowedPaymentMethods: Set<PaymentMethodType>? = nil,
+        logLevel: PaymentSDKLogLevel = .error,
+        logger: PaymentSDKLogger? = nil
     ) {
         // **`precondition`** ≈ `require(...)`: stops the app with this message if the condition is false.
         // It's for programmer mistakes, found during development.
@@ -73,6 +84,8 @@ public struct PaymentSDKConfig: Sendable {
         self.appearance = appearance
         self.locale = locale
         self.allowedPaymentMethods = allowedPaymentMethods
+        self.logLevel = logLevel
+        self.logger = logger
     }
 }
 

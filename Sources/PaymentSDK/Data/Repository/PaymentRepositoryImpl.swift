@@ -4,9 +4,11 @@ import Foundation
 /// `struct ...: PaymentRepository` ≈ `class PaymentRepositoryImpl(...) : PaymentRepository`.
 struct PaymentRepositoryImpl: PaymentRepository {
     let api: any PaymentAPI
+    /// Added in 2.1.0. A `var` with a default, so `PaymentRepositoryImpl(api:)` still works (tests use it).
+    var log: SdkLog = .none
 
     func tokenizeCard(_ card: CardDetails) async -> Result<CardToken, PaymentError> {
-        await safeCall {
+        await safeCall("tokenize") {
             .success(try await api.tokenize(card.toTokenizeRequest()).toDomain())
         }
     }
@@ -17,17 +19,17 @@ struct PaymentRepositoryImpl: PaymentRepository {
         currencyCode: String,
         idempotencyKey: String
     ) async -> Result<PaymentReceipt, PaymentError> {
-        await safeCall {
+        await safeCall("charge") {
             let response = try await api.charge(
                 ChargeRequestDTO(token: token.value, amountInCents: amountInCents, currency: currencyCode),
                 idempotencyKey: idempotencyKey
             )
-            return response.toReceipt(token: token, amountInCents: amountInCents)
+            return response.toReceipt(token: token, amountInCents: amountInCents, log: log)
         }
     }
 
     func retrievePaymentIntent(clientSecret: String) async -> Result<PaymentIntentDetails, PaymentError> {
-        await safeCall(intentCall: true) {
+        await safeCall("retrieve payment intent", intentCall: true) {
             let intent = try await api.retrievePaymentIntent(RetrievePaymentIntentRequestDTO(clientSecret: clientSecret))
             if intent.status == "SUCCEEDED" { return .failure(.paymentUnavailable) }
             return .success(PaymentIntentDetails(orderId: intent.orderId, amountInCents: intent.amountInCents, currencyCode: intent.currency))
@@ -40,17 +42,18 @@ struct PaymentRepositoryImpl: PaymentRepository {
         amountInCents: Int64,
         idempotencyKey: String
     ) async -> Result<PaymentReceipt, PaymentError> {
-        await safeCall(intentCall: true) {
+        await safeCall("confirm payment intent", intentCall: true) {
             try await api.confirmPaymentIntent(
                 ConfirmPaymentIntentRequestDTO(clientSecret: clientSecret, token: token.value),
                 idempotencyKey: idempotencyKey
-            ).toReceipt(token: token, amountInCents: amountInCents)
+            ).toReceipt(token: token, amountInCents: amountInCents, log: log)
         }
     }
 
     /// One place that turns thrown errors into `PaymentError`, so nothing above the data layer ever has to catch.
     /// Generic `<T>` ≈ Kotlin's `<T>`. `do { try ... } catch` ≈ `try { ... } catch`.
     private func safeCall<T>(
+        _ operation: String,
         intentCall: Bool = false,
         _ block: () async throws -> Result<T, PaymentError>
     ) async -> Result<T, PaymentError> {
@@ -60,14 +63,18 @@ struct PaymentRepositoryImpl: PaymentRepository {
             // The task was cancelled mid-request (≈ CancellationException). We can't know if the server charged,
             // so it's treated like a network error: a retry keeps the same idempotency key.
             return .failure(.networkUnavailable)
-        } catch is URLError {
+        } catch let error as URLError {
             // ≈ IOException: no connection, or a timeout. We don't know if the server got the request.
+            log.error("\(operation) failed: network error (URLError \(error.code.rawValue))")
             return .failure(.networkUnavailable)
         } catch PaymentAPIError.httpStatus(let code) {
             // ≈ `catch (e: HttpException)`. Pattern-matching a `catch` on an enum case pulls out its value.
+            // Only the status code: the response body could echo back request data.
+            log.error("\(operation) failed: HTTP \(code)")
             return .failure(Self.paymentError(forHTTPStatus: code, intentCall: intentCall))
         } catch {
             // e.g. DecodingError: the server sent JSON we don't understand.
+            log.error("\(operation) failed: unexpected response", error)
             return .failure(.unknown)
         }
     }
@@ -85,7 +92,7 @@ struct PaymentRepositoryImpl: PaymentRepository {
 
 extension ChargeResponseDTO {
     /// Shared by `charge` and `confirmPaymentIntent`: both answer with the same charge response.
-    func toReceipt(token: CardToken, amountInCents: Int64) -> Result<PaymentReceipt, PaymentError> {
+    func toReceipt(token: CardToken, amountInCents: Int64, log: SdkLog = .none) -> Result<PaymentReceipt, PaymentError> {
         // `switch` with `where` conditions ≈ Kotlin's `when { condition -> ... }`.
         switch status {
         case "APPROVED" where transactionId != nil:
@@ -99,7 +106,12 @@ extension ChargeResponseDTO {
         case "DECLINED":
             .failure(.cardDeclined)
         default:
-            .failure(.unknown)
+            unexpected(log)
         }
+    }
+
+    private func unexpected(_ log: SdkLog) -> Result<PaymentReceipt, PaymentError> {
+        log.error("Unexpected payment status from server: \(status)")
+        return .failure(.unknown)
     }
 }

@@ -145,4 +145,36 @@ struct CheckoutViewModelTests {
         #expect(viewModel.uiState.cvv == "123")
         await waitForPayment()
     }
+
+    @Test("a full payment logged at debug never contains the card number, CVV or token")
+    func loggingNeverLeaksCardData() async throws {
+        let recorder = SdkLogTests.Recorder()
+        let log = SdkLog(level: .debug, logger: recorder.logger)
+        let repository = PaymentRepositoryImpl(api: FakePaymentAPI(latency: .zero), log: log)
+        let loggedViewModel = CheckoutViewModel(
+            request: PaymentRequest(orderId: "order-9", amountInCents: 2500),
+            merchantName: "Movie Night Tickets",
+            validateCard: ValidateCardUseCase(currentYearMonth: { YearMonthValue(year: 2027, month: 6) }),
+            payWithCard: PayWithCardUseCase(repository: repository),
+            loadPaymentIntent: LoadPaymentIntentUseCase(repository: repository),
+            payPaymentIntent: PayPaymentIntentUseCase(repository: repository),
+            log: log,
+            versionBadge: "PaymentSDK test · Sandbox"
+        )
+
+        loggedViewModel.onCardNumberChange(TestCards.visa)
+        loggedViewModel.onExpiryMonthChange("12")
+        loggedViewModel.onExpiryYearChange("30")
+        loggedViewModel.onCvvChange("987")
+        loggedViewModel.onPayClick()
+        await loggedViewModel.paymentTask?.value
+
+        let all = recorder.lines.map(\.1).joined(separator: "\n")
+        #expect(all.contains("Payment approved"))
+        #expect(all.contains("order-9"))
+        #expect(!all.contains(TestCards.visa))
+        #expect(!all.contains("987"))
+        #expect(all.firstMatch(of: try Regex("tok_[A-Za-z0-9]")) == nil)
+        #expect(loggedViewModel.uiState.versionBadge == "PaymentSDK test · Sandbox")
+    }
 }
